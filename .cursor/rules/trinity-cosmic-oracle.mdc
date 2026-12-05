@@ -1,0 +1,27 @@
+---
+description: Verifiable randomness on Base and Arbitrum One with Trinity Cosmic Oracle (raffles, allowlists, NFT reveals, tournament seeding, DAO/jury selection, Chainlink VRF v2 migration)
+globs: ["**/*.sol"]
+alwaysApply: false
+---
+
+# Trinity Cosmic Oracle
+
+- Service contract (same address on Base 8453 and Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c`
+- Price: flat $2.50 per draw in Circle USDC or quoted ETH (`quoteEthFee()`), plus gas. No LINK, no subscription.
+- Fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` (any other value is refunded by the operator). Use `nonce` as a unique per-order salt.
+- Deadline: payment time + 17 minutes (1020 s). Maximum 3 hours.
+- Result: usually 2-3 minutes after payment; provisional for a 5-minute challenge window (`challengeUntil`). Use it only when state is Delivered or RevenuePaid AND `block.timestamp > challengeUntil`.
+- No callback. The consumer reads `requests(requestId)` later (pull model). Not ABI-compatible with Chainlink VRF.
+- Refunds: if nothing is delivered by the deadline, or a validator rejects the result, the payer calls `claimRefund(requestId)`. The payer is the contract that called `request`, so the consumer contract must expose that call and a way to withdraw ETH.
+- ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)`), not revenue. Send `quoteEthFee()` plus about 2%.
+- USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
+- Good fit: scheduled raffles, NFT allowlists and reveals, tournament seeding, DAO / jury / reviewer selection. Not a fit: instant dice or same-block games.
+
+## Pattern
+
+1. Inherit `TrinityConsumer` (https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle/blob/main/src/TrinityConsumer.sol) with oracle `0xf6D7335C95239DD697518e575cb0caFD5560099c`; implement `_fundsOwner()`.
+2. Freeze inputs, then `requestId = _requestRandomness(msg.value)` (send `quoteDrawFee()` + ~2%).
+3. Later: `(DrawStatus s, bytes32 result) = drawStatus(requestId)`; act only on `Ready`. On `Failed`, `claimDrawRefund(requestId)` and request again.
+4. Multiple values: `_word(result, i)`. k distinct picks: `_pickDistinct(result, n, k)`.
+
+Never write a VRF-style callback; never use a result before `challengeUntil`; never put app data in `requestHash`.
