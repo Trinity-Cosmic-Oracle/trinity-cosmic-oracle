@@ -31,7 +31,8 @@ Each draw is locked to a future public [drand quicknet](https://drand.love) roun
 | [`src/RandomJury.sol`](src/RandomJury.sol) | Starter 2 — DAO jury, grant reviewers, committee rotation |
 | [`src/TournamentSeeding.sol`](src/TournamentSeeding.sol) | Starter 3a — random bracket order |
 | [`src/NftReveal.sol`](src/NftReveal.sol) | Starter 3b — fair delayed NFT metadata reveal |
-| [`test/`](test) | 14 local tests with a mock oracle + 1 test that reads the live contract |
+| [`src/adapters/kleros/TrinityRNG.sol`](src/adapters/kleros/TrinityRNG.sol) | Kleros v2 `IRNG` adapter for juror drawing |
+| [`test/`](test) | 23 local tests with a mock oracle + 2 tests against the live contract on a fork |
 | [`skills/trinity-cosmic-oracle/SKILL.md`](skills/trinity-cosmic-oracle/SKILL.md) | Agent skill for Claude Code, Cursor, Codex and others |
 | [`AGENTS.md`](AGENTS.md), [`.cursor/rules/`](.cursor/rules) | Instructions coding assistants read automatically |
 
@@ -91,6 +92,19 @@ EXAMPLE=raffle CLOSES_IN=86400 WINNERS=3 \
 
 Approve the service contract for 2.5 USDC (`2_500_000`), then call `requestWithUsdc`, or use `requestWithUsdcPermit` for one transaction. For many draws, `depositUsdc` once and use `_requestRandomnessFromCredit(1)`.
 USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`.
+
+## Kleros v2 (IRNG adapter)
+
+[`TrinityRNG`](src/adapters/kleros/TrinityRNG.sol) implements Kleros v2's `IRNG` interface, so a Kleros court on Arbitrum One can draw jurors with Trinity randomness. It can stand in for `ChainlinkRNG` or be the primary source inside Kleros' `RNGWithFallback`.
+
+- `requestRandomness()` pays one $2.50 draw in ETH from the adapter's balance. Fund it by sending ETH to it.
+- `receiveRandomness()` returns `0` until the result is final (about 8 minutes after payment, including the 5-minute challenge window), then the same number on every call.
+- If a draw is overdue or rejected, the next `receiveRandomness()` call reclaims the fee and pays a fresh draw automatically.
+- Owner (governor) can change the consumer, change the 2% price margin and withdraw funds. Only the consumer can request and receive.
+
+```solidity
+TrinityRNG rng = new TrinityRNG(0xf6D7335C95239DD697518e575cb0caFD5560099c, governor, sortitionModule);
+```
 
 ## Moving from Chainlink VRF v2
 
