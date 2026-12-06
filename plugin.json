@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "trinity-cosmic-oracle",
+  "version": "1.0.0",
+  "description": "Add verifiable on-chain randomness to Solidity contracts on Base and Arbitrum One: request a draw, read the final result after the challenge window, and reclaim the fee if a draw is not delivered. Includes a read-only MCP server for live price, order status and code.",
+  "author": { "name": "Trinity Cosmic Oracle", "url": "https://trinityoracle.dev" },
+  "homepage": "https://trinityoracle.dev",
+  "repository": "https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle",
+  "license": "MIT",
+  "keywords": ["solidity", "randomness", "vrf", "drand", "base", "arbitrum", "foundry", "raffle", "mcp"]
+}

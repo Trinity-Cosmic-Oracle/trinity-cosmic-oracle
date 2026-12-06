@@ -115,6 +115,7 @@ Chainlink VRF v2 shut down on November 30, 2026. Trinity is **not** ABI-compatib
 - MCP server (read-only, Streamable HTTP): `https://trinityoracle.dev/api/oracle-v2/mcp` — listed in the official MCP Registry as `dev.trinityoracle/oracle`
 - [llms.txt](https://trinityoracle.dev/llms.txt) · [OpenAPI](https://trinityoracle.dev/openapi.json) · [Agent card](https://trinityoracle.dev/.well-known/agent-card.json)
 - Agent skill: `npx skills add Trinity-Cosmic-Oracle/trinity-cosmic-oracle`
+- Agent Plugins 1.0 package: [`plugin.json`](plugin.json) + [`mcp.json`](mcp.json) at the repo root (skill + MCP server in one install)
 - ERC-8004 agent: Base #1233974, Arbitrum One #1713
 
 ## Scaffold-ETH 2
