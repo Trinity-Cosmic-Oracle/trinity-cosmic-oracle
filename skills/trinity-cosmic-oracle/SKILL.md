@@ -22,7 +22,7 @@ Each draw is locked to a future public drand quicknet round, so no one (includin
 
 ## How to integrate
 
-1. Copy `src/ITrinityOracleV2.sol` and `src/TrinityConsumer.sol` from https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle (or `forge install Trinity-Cosmic-Oracle/trinity-cosmic-oracle`, remapping `trinity/=lib/trinity-cosmic-oracle/src/`).
+1. `npm install @trinity-cosmic-oracle/sdk` and `import "@trinity-cosmic-oracle/sdk/contracts/TrinityConsumer.sol";` (Hardhat; for Foundry remap `@trinity-cosmic-oracle/=node_modules/@trinity-cosmic-oracle/`). Or copy `src/ITrinityOracleV2.sol` and `src/TrinityConsumer.sol` from https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle (or `forge install Trinity-Cosmic-Oracle/trinity-cosmic-oracle`, remapping `trinity/=lib/trinity-cosmic-oracle/src/`).
 2. Inherit `TrinityConsumer`, pass `0xf6D7335C95239DD697518e575cb0caFD5560099c` to its constructor and implement `_fundsOwner()`.
 3. **Freeze inputs first** (entrants, candidates, supply), then call `_requestRandomness(msg.value)` (ETH) or `_requestRandomnessFromCredit(asset)` (prepaid credit). Store the returned `requestId`.
 4. In a separate later transaction, call `drawStatus(requestId)`:
@@ -71,6 +71,11 @@ contract Raffle is TrinityConsumer {
 - Do not use it for instant, same-block games.
 
 ## More
+
+- Verify any order from a terminal: `npx @trinity-cosmic-oracle/sdk verify <base|arbitrum> <paymentTxHash>` (exit 0 = passed).
+- JS/TS client (ethers v6, typed ABI for viem): `npm install @trinity-cosmic-oracle/sdk ethers`.
+- Provably fair casino seeds: `npm install @trinity-cosmic-oracle/seed-anchor ethers`.
+- Local stdio MCP server: `npx -y @trinity-cosmic-oracle/mcp-server`.
 
 - Live info, price and order status via MCP (read-only): `https://trinityoracle.dev/api/oracle-v2/mcp` (tools: get_service_info, get_order_status, get_integration_snippet)
 - https://trinityoracle.dev/llms.txt · https://trinityoracle.dev/oracle/vrf-migration.txt
