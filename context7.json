@@ -1,4 +1,49 @@
 {
+  "$schema": "https://context7.com/schema/context7.json",
   "url": "https://context7.com/trinity-cosmic-oracle/trinity-cosmic-oracle",
-  "public_key": "pk_Wcw4m12DDBFjCEHAWrTXD"
+  "public_key": "pk_Wcw4m12DDBFjCEHAWrTXD",
+  "projectTitle": "Trinity Cosmic Oracle",
+  "description": "Verifiable on-chain randomness for Base (8453) and Arbitrum One (42161) using public drand quicknet rounds, flat $2.50 USDC or ETH pricing, pull-based Solidity reads, automatic deadline refunds, and Seed Anchor for off-chain provably fair games.",
+  "folders": ["docs", "skills"],
+  "excludeFolders": [
+    "node_modules",
+    "dist",
+    "build",
+    "out",
+    "cache",
+    "lib",
+    "test",
+    "tests",
+    "i18n",
+    "translations",
+    ".github",
+    ".cursor",
+    "archive",
+    "archived",
+    "old",
+    "deprecated",
+    "legacy"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "changelog.md",
+    "LICENSE",
+    "LICENSE.md",
+    "CODE_OF_CONDUCT.md",
+    "README.zh-CN.md",
+    "README.ja.md",
+    "README.ko.md",
+    "README.es.md",
+    "README.pt-BR.md"
+  ],
+  "rules": [
+    "Use contract address 0xf6D7335C95239DD697518e575cb0caFD5560099c on both Base (chainId 8453) and Arbitrum One (chainId 42161).",
+    "Pass the fixed source terms hash 0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083 as requestHash; use nonce as the unique per-order salt.",
+    "Trinity Cosmic Oracle uses a pull model with no callback: read results via drawStatus(requestId) or requests(requestId) rather than implementing a VRF callback function.",
+    "Wait until state is Delivered or RevenuePaid and block.timestamp > challengeUntil (5-minute challenge window after delivery) before treating a result as final.",
+    "Set deliveryDeadline to at least block.timestamp + 1020 (17 minutes, maximum 3 hours); expired or rejected orders refund the $2.50 fee via claimRefund(requestId).",
+    "When paying in native ETH, query quoteEthFee() and send a ~2% buffer; excess ETH becomes withdrawable credit via withdrawCredit(0, amount).",
+    "For USDC payments (2.5 USDC = 2_500_000), use Circle native USDC: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 on Base and 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 on Arbitrum One.",
+    "For off-chain Seed Anchor integrations, commit sha256(utf8(serverSeed)) as nonce and derive the game seed as HMAC-SHA256(serverSeed, lowercase0xResultHash)."
+  ]
 }
