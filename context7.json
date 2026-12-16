@@ -3,7 +3,7 @@
   "url": "https://context7.com/trinity-cosmic-oracle/trinity-cosmic-oracle",
   "public_key": "pk_Wcw4m12DDBFjCEHAWrTXD",
   "projectTitle": "Trinity Cosmic Oracle",
-  "description": "Verifiable on-chain randomness for Base (8453) and Arbitrum One (42161) using public drand quicknet rounds, flat $2.50 USDC or ETH pricing, pull-based Solidity reads, automatic deadline refunds, and Seed Anchor for off-chain provably fair games.",
+  "description": "Verifiable on-chain randomness for Base (8453) and Arbitrum One (42161) using public drand quicknet rounds in three $2.50 tiers: 1 Scheduled Draw (pull, 2-3 min), 1 off-chain Seed Anchor, or 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median callback via on-chain EIP-2537 BLS12-381).",
   "folders": ["docs", "skills"],
   "excludeFolders": [
     "node_modules",
@@ -37,13 +37,15 @@
     "README.pt-BR.md"
   ],
   "rules": [
-    "Use contract address 0xf6D7335C95239DD697518e575cb0caFD5560099c on both Base (chainId 8453) and Arbitrum One (chainId 42161).",
-    "Pass the fixed source terms hash 0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083 as requestHash; use nonce as the unique per-order salt.",
-    "Trinity Cosmic Oracle uses a pull model with no callback: read results via drawStatus(requestId) or requests(requestId) rather than implementing a VRF callback function.",
-    "Wait until state is Delivered or RevenuePaid and block.timestamp > challengeUntil (5-minute challenge window after delivery) before treating a result as final.",
-    "Set deliveryDeadline to at least block.timestamp + 1020 (17 minutes, maximum 3 hours); expired or rejected orders refund the $2.50 fee via claimRefund(requestId).",
-    "When paying in native ETH, query quoteEthFee() and send a ~2% buffer; excess ETH becomes withdrawable credit via withdrawCredit(0, amount).",
-    "For USDC payments (2.5 USDC = 2_500_000), use Circle native USDC: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 on Base and 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 on Arbitrum One.",
+    "Use Scheduled v2 contract address 0xf6D7335C95239DD697518e575cb0caFD5560099c on both Base (chainId 8453) and Arbitrum One (chainId 42161) for $2.50 pull draws and Seed Anchor.",
+    "Use Fast Lane v1 contract address 0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3 on both Base (chainId 8453) and Arbitrum One (chainId 42161) for ~4.5 s median push-callback draws (50-draw $2.50 packs or $0.05 single draws verified on-chain via EIP-2537 BLS12-381).",
+    "For Scheduled v2, pass the fixed source terms hash 0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083 as requestHash; use nonce as the unique per-order salt.",
+    "Scheduled v2 uses a pull model with no callback: read results via drawStatus(requestId) or requests(requestId) and wait until state is Delivered or RevenuePaid and block.timestamp > challengeUntil (5-minute finality window).",
+    "For Scheduled v2, set deliveryDeadline to at least block.timestamp + 1020 (17 minutes, maximum 3 hours); expired or rejected orders refund the $2.50 fee via claimRefund(requestId).",
+    "For Fast Lane v1, implement ITrinityFastCallback.trinityFulfill(uint256 requestId, bytes32 randomWord), enforce msg.sender == 0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3, and keep callbackGasLimit <= 150000 (or 0 for pull-only reads).",
+    "For Fast Lane v1, prepay 50-draw packs via buyPackWithEth(packCount) (quoteEthPack + ~2% buffer) or buyPackWithUsdc(packCount), call requestFast(callbackGasLimit), and claim automatic 3-minute refunds via claimFastRefund(requestId).",
+    "When paying in native ETH on either contract, query quoteEthFee() or quoteEthPack(packCount) and send a ~2% buffer; excess ETH becomes withdrawable credit.",
+    "For USDC payments, use Circle native USDC: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 on Base and 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 on Arbitrum One (2.5 USDC = 2_500_000).",
     "For off-chain Seed Anchor integrations, commit sha256(utf8(serverSeed)) as nonce and derive the game seed as HMAC-SHA256(serverSeed, lowercase0xResultHash)."
   ]
 }

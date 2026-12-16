@@ -68,9 +68,14 @@ https://trinityoracle.dev/api/oracle-v2/mcp
 ```
 
 Available read-only MCP tools:
-- `get_service_info` — live contract address, supported chains, pricing, and timing parameters
-- `get_order_status` — check on-chain status, `challengeUntil`, and `resultHash` for any `requestId`
-- `get_integration_snippet` — pull ready-to-use Solidity or TypeScript starter snippets
+- `get_service_info` — live contract addresses (Scheduled v2 & Fast Lane v1), supported chains, all three $2.50 tiers, and live ETH quotes
+- `get_order_status` — check on-chain status, `challengeUntil`, and `resultHash` for any Scheduled v2 `requestId` or `payment_tx`
+- `get_fast_lane_status` — check on-chain status, locked drand round, delivered `randomWord`, and 3-min refund eligibility for any Fast Lane v1 draw
+- `verify_order` — independently verify a Scheduled v2 order against public RPCs and drand quicknet
+- `get_integration_snippet` — pull compiler-checked Solidity snippets (`eth_pull`, `usdc`, `vrf_migration`, `kleros`, or `fast_lane`)
+- `prepare_order_tx` / `prepare_refund_tx` — non-custodial Scheduled v2 transaction builders
+- `prepare_fast_lane_tx` — non-custodial Fast Lane v1 transaction builder (`buy_pack_eth`, `buy_pack_usdc`, `request_fast`, `request_fast_eth`, `claim_refund`)
+- `verify_seed_anchor` / `get_seed_anchor_snippet` / `get_wallet_orders` — Seed Anchor verification and wallet history
 
 ## Machine-Readable Endpoints & Agent Metadata
 

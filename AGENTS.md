@@ -14,24 +14,28 @@ Solidity 0.8.24, Foundry. All tests must pass before a change is complete.
 
 ## Layout
 
-- `src/ITrinityOracleV2.sol` — interface of the live contract. Do not change signatures.
-- `src/TrinityConsumer.sol` — base contract every example inherits.
-- `src/ScheduledRaffle.sol`, `src/RandomJury.sol`, `src/TournamentSeeding.sol`, `src/NftReveal.sol` — starters.
-- `test/mocks/MockTrinityOracle.sol` — local stand-in; `deliver()` and `reject()` play the operator and validator.
+- `src/ITrinityOracleV2.sol` — Scheduled v2 live contract interface. Do not change signatures.
+- `src/ITrinityFastLaneV1.sol` — Fast Lane v1 live contract interface (`ITrinityFastLaneV1` + `ITrinityFastCallback`). Do not change signatures.
+- `src/TrinityConsumer.sol` — Scheduled v2 base contract every scheduled example inherits.
+- `src/FastDice.sol` — Fast Lane v1 callback starter (50-draw $2.50 pack, `requestFast`, `trinityFulfill`, 3-min refund).
+- `src/ScheduledRaffle.sol`, `src/RandomJury.sol`, `src/TournamentSeeding.sol`, `src/NftReveal.sol` — scheduled starters.
+- `test/mocks/MockTrinityOracle.sol`, `test/mocks/MockTrinityFastLane.sol` — local test stand-ins.
+- `docs/fast-lane.md` — Fast Lane v1 integration and verification guide.
 - `skills/trinity-cosmic-oracle/SKILL.md` — full integration guide for agents.
 
 ## Facts that must stay correct
 
-- Service contract (same address on Base 8453 and Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c`
-- Price: flat $2.50 per draw in Circle USDC or quoted ETH (`quoteEthFee()`), plus gas. No LINK, no subscription.
-- Fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` (any other value is refunded by the operator). Use `nonce` as a unique per-order salt.
-- Deadline: payment time + 17 minutes (1020 s). Maximum 3 hours.
-- Result: usually 2-3 minutes after payment; provisional for a 5-minute challenge window (`challengeUntil`). Use it only when state is Delivered or RevenuePaid AND `block.timestamp > challengeUntil`.
-- No callback. The consumer reads `requests(requestId)` later (pull model). Not ABI-compatible with Chainlink VRF.
-- Refunds: if nothing is delivered by the deadline, or a validator rejects the result, the payer calls `claimRefund(requestId)`. The payer is the contract that called `request`, so the consumer contract must expose that call and a way to withdraw ETH.
-- ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)`), not revenue. Send `quoteEthFee()` plus about 2%.
+- Scheduled v2 & Seed Anchor contract (same address on Base 8453 and Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c`
+- Fast Lane v1 contract (same address on Base 8453 and Arbitrum One 42161): `0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3`
+- Three $2.50 tiers (paid in Circle USDC or TWAP-quoted ETH, plus gas; no LINK, no subscription):
+  1. 1 Scheduled Draw ($2.50 flat): pull model (no callback), 2-3 min delivery + 5-min finality window (`challengeUntil`), 17-min full refund via `claimRefund(requestId)`.
+  2. 1 Seed Anchor ($2.50 flat): off-chain casino/raffle seed anchoring on Scheduled v2.
+  3. 50 Fast-Lane Draws ($2.50 pack / $0.05 single): on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas (or pull via `requests(uint256)`), automatic 3-min refund via `claimFastRefund(uint256)`.
+- Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` (any other value is refunded by the operator). Use `nonce` as a unique per-order salt.
+- Scheduled v2 deadline: payment time + 17 minutes (1020 s). Maximum 3 hours.
+- ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)` on v2; `withdrawRefundCredit(1, amount)` on Fast Lane v1). Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
-- Good fit: scheduled raffles, NFT allowlists and reveals, tournament seeding, DAO / jury / reviewer selection. Not a fit: instant dice or same-block games.
+- Good fit: scheduled raffles, NFT allowlists/reveals, tournament seeding, DAO/jury selection, off-chain Seed Anchor, and fast on-chain dice/games (~4.5 s median callback). Not a fit: callbacks requiring >150,000 gas, or sub-2-second same-block games.
 
 ## Rules for code you write
 

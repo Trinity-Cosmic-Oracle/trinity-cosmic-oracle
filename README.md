@@ -2,37 +2,44 @@
 
 **English** · [简体中文](i18n/README.zh-CN.md) · [日本語](i18n/README.ja.md) · [한국어](i18n/README.ko.md) · [Español](i18n/README.es.md) · [Português](i18n/README.pt-BR.md)
 
-Verifiable on-chain randomness for smart contracts on **Base** and **Arbitrum One**.
-Flat **$2.50 per draw** in USDC or ETH. No LINK token, no subscription, no callback.
+Verifiable on-chain randomness for smart contracts on **Base** and **Arbitrum One** in three **$2.50** tiers:
+- **1 Scheduled Draw ($2.50 flat)** — pull model (no callback), 2–3 min delivery + 5-min finality window, 17-min full refund.
+- **1 Seed Anchor ($2.50 flat)** — off-chain provably fair casino/raffle server-seed anchoring with HMAC-SHA256 derivation.
+- **50 Fast-Lane Draws ($2.50 pack / $0.05 single)** — on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback (`<= 150,000` gas), automatic 3-min refund.
+
+No LINK token, no subscription. Paid in Circle USDC or TWAP-quoted ETH.
 
 Each draw is locked to a future public [drand quicknet](https://drand.love) round, so nobody — including the oracle operator — can know or choose the result in advance. Anyone can re-check any order at [trinityoracle.dev](https://trinityoracle.dev).
 
 | | |
 |---|---|
-| Service contract (same on both chains) | `0xf6D7335C95239DD697518e575cb0caFD5560099c` |
+| Scheduled v2 & Seed Anchor contract (both chains) | `0xf6D7335C95239DD697518e575cb0caFD5560099c` |
+| Fast Lane v1 contract (both chains) | `0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3` |
 | Chains | Base (8453), Arbitrum One (42161) |
-| Price | $2.50 flat, in Circle USDC or quoted ETH, plus network gas |
-| Result arrives | usually 2–3 minutes after payment |
-| Final after | a 5-minute challenge window |
-| Refund | full $2.50 claimable if nothing is delivered within 17 minutes |
-| Source terms hash | `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` |
+| Price | $2.50 flat (1 Scheduled Draw, 1 Seed Anchor, or 50 Fast-Lane Draws at $0.05/draw) in USDC or quoted ETH, plus gas |
+| Scheduled v2 timing & refund | 2–3 min delivery + 5-min challenge window; 17-min full refund via `claimRefund` |
+| Fast Lane v1 timing & refund | ~4.5 s measured median callback (`<= 150,000` gas); 3-min automatic refund via `claimFastRefund` |
+| Scheduled v2 source terms hash | `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` |
 | Verified source | BaseScan, Arbiscan, Sourcify |
 
-**Good fit:** scheduled raffles, NFT allowlists and reveals, tournament seeding, DAO / jury / grant-reviewer selection.
-**Not a fit:** instant dice or same-block games that need a result within seconds.
+**Good fit:** scheduled raffles, NFT allowlists and reveals, tournament seeding, DAO / jury / grant-reviewer selection, off-chain casino Seed Anchor, and fast on-chain dice/games (~4.5 s median callback).
+**Not a fit:** callbacks needing more than 150,000 gas, or sub-2-second same-block games.
 
 ## What is in this repo
 
 | File | What it does |
 |---|---|
-| [`src/ITrinityOracleV2.sol`](src/ITrinityOracleV2.sol) | The live contract's interface |
-| [`src/TrinityConsumer.sol`](src/TrinityConsumer.sol) | Base contract: request, `drawStatus()`, refunds, `_pickDistinct()` |
+| [`src/ITrinityOracleV2.sol`](src/ITrinityOracleV2.sol) | Scheduled v2 live contract interface |
+| [`src/ITrinityFastLaneV1.sol`](src/ITrinityFastLaneV1.sol) | Fast Lane v1 live contract interface (`ITrinityFastLaneV1` + `ITrinityFastCallback`) |
+| [`src/TrinityConsumer.sol`](src/TrinityConsumer.sol) | Scheduled v2 base contract: request, `drawStatus()`, refunds, `_pickDistinct()` |
+| [`src/FastDice.sol`](src/FastDice.sol) | Fast Lane v1 callback starter — 50-draw $2.50 pack, `requestFast`, `trinityFulfill`, 3-min refund |
 | [`src/ScheduledRaffle.sol`](src/ScheduledRaffle.sol) | Starter 1 — raffle / allowlist with N distinct winners |
 | [`src/RandomJury.sol`](src/RandomJury.sol) | Starter 2 — DAO jury, grant reviewers, committee rotation |
 | [`src/TournamentSeeding.sol`](src/TournamentSeeding.sol) | Starter 3a — random bracket order |
 | [`src/NftReveal.sol`](src/NftReveal.sol) | Starter 3b — fair delayed NFT metadata reveal |
 | [`src/adapters/kleros/TrinityRNG.sol`](src/adapters/kleros/TrinityRNG.sol) | Kleros v2 `IRNG` adapter for juror drawing |
-| [`test/`](test) | 23 local tests with a mock oracle + 2 tests against the live contract on a fork |
+| [`test/`](test) | Local tests with mock Scheduled & Fast Lane oracles + live contract fork tests |
+| [`docs/fast-lane.md`](docs/fast-lane.md) | Complete Fast Lane v1 integration & verification guide |
 | [`skills/trinity-cosmic-oracle/SKILL.md`](skills/trinity-cosmic-oracle/SKILL.md) | Agent skill for Claude Code, Cursor, Codex and others |
 | [`AGENTS.md`](AGENTS.md), [`.cursor/rules/`](.cursor/rules) | Instructions coding assistants read automatically |
 
@@ -86,7 +93,28 @@ contract MyDraw is TrinityConsumer {
 EXAMPLE=raffle CLOSES_IN=86400 WINNERS=3 \
   forge script script/DeployExample.s.sol --rpc-url base --account <your-keystore> --broadcast
 ```
-`EXAMPLE` is `raffle`, `jury`, `seeding` or `reveal`. Use `--rpc-url arbitrum` for Arbitrum One.
+`EXAMPLE` is `raffle`, `jury`, `seeding`, `reveal` or `fast-dice`. Use `--rpc-url arbitrum` for Arbitrum One.
+
+## Fast Lane v1 (~4.5 s callback, $0.05/draw)
+
+For on-chain dice, card deals, or games that want an automatic callback, implement `ITrinityFastCallback` against `0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3`:
+
+```solidity
+import {ITrinityFastLaneV1, ITrinityFastCallback} from "trinity/ITrinityFastLaneV1.sol";
+
+contract MyFastGame is ITrinityFastCallback {
+    ITrinityFastLaneV1 constant FAST_LANE = ITrinityFastLaneV1(0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3);
+    mapping(uint256 => uint8) public rollOf;
+
+    function fundPack() external payable { FAST_LANE.buyPackWithEth{value: msg.value}(1); } // 50 draws for $2.50
+    function roll() external returns (uint256) { return FAST_LANE.requestFast(100_000); }  // max 150,000 gas
+    function trinityFulfill(uint256 id, bytes32 word) external override {
+        require(msg.sender == address(FAST_LANE), "only fast lane");
+        rollOf[id] = uint8((uint256(word) % 6) + 1);
+    }
+}
+```
+See [`docs/fast-lane.md`](docs/fast-lane.md) and [`src/FastDice.sol`](src/FastDice.sol) for USDC packs, single-draw payments, and 3-minute refunds.
 
 ## Paying with USDC instead of ETH
 

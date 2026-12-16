@@ -6,22 +6,13 @@ alwaysApply: false
 
 # Trinity Cosmic Oracle
 
-- Service contract (same address on Base 8453 and Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c`
-- Price: flat $2.50 per draw in Circle USDC or quoted ETH (`quoteEthFee()`), plus gas. No LINK, no subscription.
-- Fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` (any other value is refunded by the operator). Use `nonce` as a unique per-order salt.
-- Deadline: payment time + 17 minutes (1020 s). Maximum 3 hours.
-- Result: usually 2-3 minutes after payment; provisional for a 5-minute challenge window (`challengeUntil`). Use it only when state is Delivered or RevenuePaid AND `block.timestamp > challengeUntil`.
-- No callback. The consumer reads `requests(requestId)` later (pull model). Not ABI-compatible with Chainlink VRF.
-- Refunds: if nothing is delivered by the deadline, or a validator rejects the result, the payer calls `claimRefund(requestId)`. The payer is the contract that called `request`, so the consumer contract must expose that call and a way to withdraw ETH.
-- ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)`), not revenue. Send `quoteEthFee()` plus about 2%.
+- Scheduled v2 & Seed Anchor contract (Base 8453 & Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c` ($2.50 flat pull draw, 2-3 min + 5-min challenge window, 17-min refund, no callback).
+- Fast Lane v1 contract (Base 8453 & Arbitrum One 42161): `0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3` (50-draw $2.50 packs / $0.05 single, ~4.5 s median delivery via on-chain EIP-2537 BLS12-381, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas, 3-min refund via `claimFastRefund`).
+- Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083`. Use `nonce` as a unique per-order salt.
+- ETH overpayment becomes withdrawable credit. Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
-- Good fit: scheduled raffles, NFT allowlists and reveals, tournament seeding, DAO / jury / reviewer selection. Not a fit: instant dice or same-block games.
 
 ## Pattern
 
-1. Inherit `TrinityConsumer` (https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle/blob/main/src/TrinityConsumer.sol) with oracle `0xf6D7335C95239DD697518e575cb0caFD5560099c`; implement `_fundsOwner()`.
-2. Freeze inputs, then `requestId = _requestRandomness(msg.value)` (send `quoteDrawFee()` + ~2%).
-3. Later: `(DrawStatus s, bytes32 result) = drawStatus(requestId)`; act only on `Ready`. On `Failed`, `claimDrawRefund(requestId)` and request again.
-4. Multiple values: `_word(result, i)`. k distinct picks: `_pickDistinct(result, n, k)`.
-
-Never write a VRF-style callback; never use a result before `challengeUntil`; never put app data in `requestHash`.
+- Scheduled v2: Inherit `TrinityConsumer` with `0xf6D7335C95239DD697518e575cb0caFD5560099c`; freeze inputs; `_requestRandomness(msg.value)`; act only on `drawStatus(id) == Ready` (after `challengeUntil`).
+- Fast Lane v1: Implement `ITrinityFastCallback.trinityFulfill(uint256,bytes32)` checking `msg.sender == 0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3`; buy 50-draw packs with `buyPackWithEth`/`buyPackWithUsdc`; call `requestFast(callbackGasLimit)` with `callbackGasLimit <= 150_000`; expose `claimFastRefund(requestId)`.
