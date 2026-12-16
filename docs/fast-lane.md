@@ -107,7 +107,7 @@ contract FastDice is ITrinityFastCallback {
 
 ### USDC Pack Funding (`fundPacksWithUsdc`)
 
-Prepay 50-draw packs ($2.50 = `2_500_000` Circle USDC base units per pack; `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on Base, `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` on Arbitrum One). The caller approves the consumer contract for `packCount * 2_500_000` USDC, and the consumer forwards approval to `TrinityFastLaneV1.buyPackWithUsdc(packCount)` (or EOAs can use `buyPackWithUsdcPermit` for single-transaction EIP-2612 approvals):
+Prepay 50-draw packs ($2.50 = `2_500_000` Circle USDC base units per pack; `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on Base, `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` on Arbitrum One). The caller approves the consumer contract for `packCount * 2_500_000` USDC, and the consumer forwards approval to `TrinityFastLaneV1.buyPackWithUsdc(packCount)`:
 
 ```solidity
 function fundPacksWithUsdc(uint256 packCount) external {
@@ -119,9 +119,57 @@ function fundPacksWithUsdc(uint256 packCount) external {
 }
 ```
 
-### Single-Draw ETH Requests (`rollDiceWithEth`)
+### Gasless-Approval USDC Pack Purchase (`buyPackWithUsdcPermit`)
 
-To pay per draw ($0.05) without prepaying a 50-draw pack, query `fastLane.quoteEthSingleDraw()`, send that amount plus a ~2% buffer to `requestFastWithEth(CALLBACK_GAS)` (any excess ETH becomes withdrawable refund credit on `fastLane`), or use `requestFastWithUsdc(CALLBACK_GAS)` for a $0.05 (`50_000`) Circle USDC single draw:
+Skip the separate ERC-20 `approve` transaction by signing an **EIP-2612 Permit** off-chain for Circle native USDC (`value = packCount * 2_500_000`).
+
+`TrinityFastLaneV1.buyPackWithUsdcPermit(packCount, permitDeadline, v, r, s)` calls `usdc.permit(msg.sender, address(fastLane), cost, permitDeadline, v, r, s)` inside a `try/catch` (protecting against permit front-running) and adds `packCount * 50` credits to `drawCredits[msg.sender]`:
+
+```solidity
+// Direct EOA or ERC-1271 smart account calling TrinityFastLaneV1 in one transaction
+// EIP-2612 Permit fields: owner = msg.sender, spender = address(fastLane), value = packCount * 2_500_000
+interface IERC20PermitMinimal {
+    function permit(
+        address owner,
+        address spender,
+        uint256 value,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s
+    ) external;
+    function approve(address spender, uint256 amount) external returns (bool);
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
+
+// 1) Direct call when msg.sender is the permit signer (credits drawCredits[msg.sender]):
+// fastLane.buyPackWithUsdcPermit(packCount, permitDeadline, v, r, s);
+
+// 2) Consumer contract funding its own drawCredits[address(this)] in one user transaction
+//    (user signs EIP-2612 Permit with owner = user, spender = address(consumer), value = packCount * 2_500_000):
+function fundPacksWithUsdcPermit(
+    uint256 packCount,
+    uint256 permitDeadline,
+    uint8 v,
+    bytes32 r,
+    bytes32 s
+) external {
+    uint256 cost = packCount * 2_500_000;
+    IERC20PermitMinimal usdc = IERC20PermitMinimal(fastLane.usdc());
+    try usdc.permit(msg.sender, address(this), cost, permitDeadline, v, r, s) {} catch {}
+    require(usdc.transferFrom(msg.sender, address(this), cost), "usdc transfer failed");
+    require(usdc.approve(address(fastLane), cost), "usdc approve failed");
+    fastLane.buyPackWithUsdc(packCount);
+}
+```
+
+### Single-Draw ETH and USDC Requests (`requestFastWithEth`, `requestFastWithUsdc`)
+
+To pay per draw ($0.05) without prepaying a 50-draw pack:
+
+- **ETH single draw**: query `fastLane.quoteEthSingleDraw()` and send that amount plus a ~2% buffer to `requestFastWithEth(CALLBACK_GAS)` (any excess ETH becomes withdrawable refund credit on `fastLane`).
+- **USDC single draw**: pull `50_000` (`fastLane.DRAW_USD_MICROS()`, $0.05 Circle USDC), approve `address(fastLane)`, and call `requestFastWithUsdc(CALLBACK_GAS)`.
 
 ```solidity
 function rollDiceWithEth() external payable returns (uint256 requestId) {
@@ -129,22 +177,45 @@ function rollDiceWithEth() external payable returns (uint256 requestId) {
     playerOf[requestId] = msg.sender;
     emit DiceRequested(requestId, msg.sender);
 }
+
+/// @notice Pay for one single fast draw ($0.05 = 50_000 USDC base units) directly in Circle USDC.
+function rollDiceWithUsdc() external returns (uint256 requestId) {
+    uint256 cost = fastLane.DRAW_USD_MICROS(); // 50_000 ($0.05)
+    IERC20Minimal usdc = IERC20Minimal(fastLane.usdc());
+    require(usdc.transferFrom(msg.sender, address(this), cost), "usdc transfer failed");
+    require(usdc.approve(address(fastLane), cost), "usdc approve failed");
+    requestId = fastLane.requestFastWithUsdc(CALLBACK_GAS);
+    playerOf[requestId] = msg.sender;
+    emit DiceRequested(requestId, msg.sender);
+}
 ```
 
-### 3-Minute Refund Recovery & Credit Withdrawal (`refundStuckRoll`)
+### 3-Minute Refund Recovery & ETH/USDC Credit Withdrawal (`refundStuckRoll`, `withdrawRefundCredit`)
 
-If a draw is not fulfilled within **3 minutes** (`180s`, `block.timestamp >= refundAfter`), anyone can call `refundStuckRoll(requestId)` -> `fastLane.claimFastRefund(requestId)`. Prepaid draws immediately restore `+1` draw credit to the consumer; single-draw ETH or USDC requests credit `ethRefundCredit` or `usdcRefundCredit`. Withdraw accumulated ETH overpayment or refund credit via `fastLane.withdrawRefundCredit(1, amount)` (asset `1` = ETH, `2` = USDC; include `receive() external payable {}` on the consumer):
+If a draw is not fulfilled within **3 minutes** (`180s`, `block.timestamp >= refundAfter`), anyone can call `refundStuckRoll(requestId)` -> `fastLane.claimFastRefund(requestId)`. Prepaid draws immediately restore `+1` draw credit to the consumer; single-draw ETH or USDC requests credit `ethRefundCredit[consumer]` or `usdcRefundCredit[consumer]`.
+
+Withdraw accumulated refund or overpayment credits via `fastLane.withdrawRefundCredit(asset, amount)` where asset `1` = ETH (`receive() external payable {}` required on the consumer) and asset `2` = USDC:
 
 ```solidity
 function refundStuckRoll(uint256 requestId) external {
     fastLane.claimFastRefund(requestId);
 }
 
+/// @notice Withdraw ETH overpayment or refund credit (asset = 1) back to owner.
 function withdrawEthCredit(uint256 amount) external {
     require(msg.sender == owner, "only owner");
     fastLane.withdrawRefundCredit(1, amount);
     (bool ok,) = owner.call{value: address(this).balance}("");
     require(ok, "eth transfer failed");
+}
+
+/// @notice Withdraw USDC refund credit (asset = 2) back to owner.
+/// Check available balance with fastLane.usdcRefundCredit(address(this)).
+function withdrawUsdcCredit(uint256 amount) external {
+    require(msg.sender == owner, "only owner");
+    fastLane.withdrawRefundCredit(2, amount);
+    IERC20PermitMinimal usdc = IERC20PermitMinimal(fastLane.usdc());
+    require(usdc.transfer(owner, amount), "usdc transfer failed");
 }
 
 receive() external payable {}
@@ -161,6 +232,8 @@ receive() external payable {}
 | Best for | Raffles, NFT reveals, DAO juries, Seed Anchor | On-chain dice, card deals, fast games |
 
 ## JavaScript / TypeScript SDK (`@trinity-cosmic-oracle/sdk`)
+
+### Prepaid 50-Draw Pack (ETH) & Draw Request
 
 ```typescript
 import {
@@ -180,6 +253,73 @@ const { requestId } = await requestFast({ signer, callbackGasLimit: 0 });
 const order = await getFastLaneOrder({ chain: "base", requestId });
 const check = await verifyFastLaneOrder({ chain: "base", requestId });
 console.log(order.status, check.verdict, order.randomWord);
+```
+
+### Gasless-Approval 50-Draw USDC Pack (`buyFastLanePackWithUsdcPermit`)
+
+Sign an EIP-2612 USDC permit off-chain and buy one or more 50-draw packs ($2.50 = `2_500_000` USDC per pack) in a single transaction with no prior `approve` transaction:
+
+```typescript
+import {
+  buyFastLanePackWithUsdcPermit,
+  requestFast,
+} from "@trinity-cosmic-oracle/sdk";
+
+// Signs EIP-2612 Permit for Circle USDC and calls TrinityFastLaneV1.buyPackWithUsdcPermit(...)
+const pack = await buyFastLanePackWithUsdcPermit({
+  signer,
+  packCount: 1, // 50 draws ($2.50 USDC)
+});
+console.log("Purchased draws:", pack.drawsAdded, "tx:", pack.txHash);
+
+// Consume 1 prepaid draw credit
+const { requestId } = await requestFast({ signer, callbackGasLimit: 0 });
+```
+
+### Single-Draw $0.05 USDC Request (`requestFastWithUsdc`)
+
+Pay $0.05 (`50_000` Circle USDC base units) for one draw without buying a 50-draw pack. The SDK checks USDC allowance, approves `50_000` if needed, and calls `TrinityFastLaneV1.requestFastWithUsdc`:
+
+```typescript
+import {
+  requestFastWithUsdc,
+  getFastLaneOrder,
+} from "@trinity-cosmic-oracle/sdk";
+
+const { requestId, targetRound, refundAfter } = await requestFastWithUsdc({
+  signer,
+  callbackGasLimit: 0, // 0 for EOA pull-only; up to 150_000 for callback contracts
+});
+
+const order = await getFastLaneOrder({ chain: "base", requestId });
+console.log(order.status, order.randomWord, { targetRound, refundAfter });
+```
+
+### Claiming 3-Minute Refunds & Withdrawing USDC Refund Credit (`withdrawFastRefundCredit`)
+
+If a single-draw USDC request is not fulfilled within 3 minutes (`180s`), claim the refund to credit `usdcRefundCredit[signer]`, then withdraw with asset `2` (`FAST_LANE_ASSETS.USDC`):
+
+```typescript
+import {
+  FAST_LANE_ASSETS,
+  connectFastLane,
+  claimFastRefund,
+  withdrawFastRefundCredit,
+} from "@trinity-cosmic-oracle/sdk";
+
+// 1) After block.timestamp >= refundAfter (3 minutes), credit usdcRefundCredit[consumer]
+await claimFastRefund({ signer, requestId });
+
+// 2) Read available USDC refund credit and withdraw it (asset 1 = ETH, 2 = USDC)
+const { fastLane } = await connectFastLane({ signer });
+const usdcCredit: bigint = await fastLane.usdcRefundCredit(await signer.getAddress());
+if (usdcCredit > 0n) {
+  await withdrawFastRefundCredit({
+    signer,
+    asset: FAST_LANE_ASSETS.USDC, // 2
+    amount: usdcCredit,
+  });
+}
 ```
 
 ## Independent Verification Formula
