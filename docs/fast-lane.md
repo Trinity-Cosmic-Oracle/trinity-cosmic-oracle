@@ -15,36 +15,139 @@
 | Automatic refund | After **3 minutes** (`180s`), anyone can call `claimFastRefund(requestId)` (+1 draw credit or full $0.05 refund credit) |
 | Verified source | BaseScan, Arbiscan, Sourcify |
 
-## Minimal Callback Consumer (Solidity 0.8.24)
+## Complete FastDice Callback Consumer (Solidity 0.8.24)
+
+Full starter from `src/FastDice.sol` covering ETH and USDC 50-draw pack funding, prepaid and single-draw ETH rolls, EIP-2537 BLS12-381 push callbacks, 3-minute refund recovery, and ETH refund-credit withdrawal:
 
 ```solidity
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {ITrinityFastLaneV1, ITrinityFastCallback} from "trinity/ITrinityFastLaneV1.sol";
+import {ITrinityFastLaneV1, ITrinityFastCallback} from "./ITrinityFastLaneV1.sol";
+
+interface IERC20Minimal {
+    function approve(address spender, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
 
 contract FastDice is ITrinityFastCallback {
-    ITrinityFastLaneV1 public constant FAST_LANE =
-        ITrinityFastLaneV1(0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3);
+    ITrinityFastLaneV1 public immutable fastLane;
+    address public immutable owner;
+    uint32 public constant CALLBACK_GAS = 100_000; // Hard cap on TrinityFastLaneV1 is 150_000
 
-    mapping(uint256 => uint8) public rollOf;
+    mapping(uint256 => address) public playerOf;
+    mapping(uint256 => uint8) public rollOf; // 1..6 once fulfilled
+    mapping(uint256 => bool) public settled;
 
-    // 1. Prepay 50 draws for $2.50 ($0.05/draw) in ETH (+2% buffer) or USDC.
-    function fundPack() external payable {
-        FAST_LANE.buyPackWithEth{value: msg.value}(1);
+    event DiceRequested(uint256 indexed requestId, address indexed player);
+    event DiceRolled(uint256 indexed requestId, address indexed player, uint8 roll);
+
+    constructor(address fastLane_) {
+        require(fastLane_ != address(0), "zero fastLane");
+        fastLane = ITrinityFastLaneV1(fastLane_);
+        owner = msg.sender;
     }
 
-    // 2. Request one fast draw (callback gas capped at 150,000; pass 0 for pull-only).
-    function roll() external returns (uint256 requestId) {
-        return FAST_LANE.requestFast(100_000);
+    /// @notice Prepay 50-draw packs ($2.50 each) in ETH. Send quoteEthPack(packCount) + ~2% buffer;
+    /// excess ETH becomes withdrawable refund credit on fastLane.
+    function fundPacksWithEth(uint256 packCount) external payable {
+        fastLane.buyPackWithEth{value: msg.value}(packCount);
     }
 
-    // 3. Called automatically after on-chain EIP-2537 BLS12-381 verification.
+    /// @notice Prepay 50-draw packs ($2.50 each) in Circle USDC (2_500_000 base units per pack).
+    function fundPacksWithUsdc(uint256 packCount) external {
+        uint256 cost = packCount * 2_500_000;
+        IERC20Minimal usdc = IERC20Minimal(fastLane.usdc());
+        require(usdc.transferFrom(msg.sender, address(this), cost), "usdc transfer failed");
+        require(usdc.approve(address(fastLane), cost), "usdc approve failed");
+        fastLane.buyPackWithUsdc(packCount);
+    }
+
+    /// @notice Request one fast draw using 1 prepaid credit.
+    function rollDice() external returns (uint256 requestId) {
+        requestId = fastLane.requestFast(CALLBACK_GAS);
+        playerOf[requestId] = msg.sender;
+        emit DiceRequested(requestId, msg.sender);
+    }
+
+    /// @notice Pay for one single fast draw ($0.05) directly in ETH (+2% buffer).
+    function rollDiceWithEth() external payable returns (uint256 requestId) {
+        requestId = fastLane.requestFastWithEth{value: msg.value}(CALLBACK_GAS);
+        playerOf[requestId] = msg.sender;
+        emit DiceRequested(requestId, msg.sender);
+    }
+
+    /// @notice Called automatically by TrinityFastLaneV1 once the locked drand quicknet round
+    /// is verified on-chain via EIP-2537 BLS12-381.
     function trinityFulfill(uint256 requestId, bytes32 randomWord) external override {
-        require(msg.sender == address(FAST_LANE), "only fast lane");
-        rollOf[requestId] = uint8((uint256(randomWord) % 6) + 1);
+        require(msg.sender == address(fastLane), "only fast lane");
+        require(!settled[requestId], "already settled");
+        settled[requestId] = true;
+        uint8 roll = uint8((uint256(randomWord) % 6) + 1);
+        rollOf[requestId] = roll;
+        emit DiceRolled(requestId, playerOf[requestId], roll);
     }
+
+    /// @notice Claim automatic 3-minute refund (+1 credit for prepaid draws, or ETH/USDC refund credit).
+    function refundStuckRoll(uint256 requestId) external {
+        fastLane.claimFastRefund(requestId);
+    }
+
+    /// @notice Withdraw any ETH overpayment or refund credit back to owner.
+    function withdrawEthCredit(uint256 amount) external {
+        require(msg.sender == owner, "only owner");
+        fastLane.withdrawRefundCredit(1, amount);
+        (bool ok,) = owner.call{value: address(this).balance}("");
+        require(ok, "eth transfer failed");
+    }
+
+    receive() external payable {}
 }
+```
+
+### USDC Pack Funding (`fundPacksWithUsdc`)
+
+Prepay 50-draw packs ($2.50 = `2_500_000` Circle USDC base units per pack; `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` on Base, `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` on Arbitrum One). The caller approves the consumer contract for `packCount * 2_500_000` USDC, and the consumer forwards approval to `TrinityFastLaneV1.buyPackWithUsdc(packCount)` (or EOAs can use `buyPackWithUsdcPermit` for single-transaction EIP-2612 approvals):
+
+```solidity
+function fundPacksWithUsdc(uint256 packCount) external {
+    uint256 cost = packCount * 2_500_000;
+    IERC20Minimal usdc = IERC20Minimal(fastLane.usdc());
+    require(usdc.transferFrom(msg.sender, address(this), cost), "usdc transfer failed");
+    require(usdc.approve(address(fastLane), cost), "usdc approve failed");
+    fastLane.buyPackWithUsdc(packCount);
+}
+```
+
+### Single-Draw ETH Requests (`rollDiceWithEth`)
+
+To pay per draw ($0.05) without prepaying a 50-draw pack, query `fastLane.quoteEthSingleDraw()`, send that amount plus a ~2% buffer to `requestFastWithEth(CALLBACK_GAS)` (any excess ETH becomes withdrawable refund credit on `fastLane`), or use `requestFastWithUsdc(CALLBACK_GAS)` for a $0.05 (`50_000`) Circle USDC single draw:
+
+```solidity
+function rollDiceWithEth() external payable returns (uint256 requestId) {
+    requestId = fastLane.requestFastWithEth{value: msg.value}(CALLBACK_GAS);
+    playerOf[requestId] = msg.sender;
+    emit DiceRequested(requestId, msg.sender);
+}
+```
+
+### 3-Minute Refund Recovery & Credit Withdrawal (`refundStuckRoll`)
+
+If a draw is not fulfilled within **3 minutes** (`180s`, `block.timestamp >= refundAfter`), anyone can call `refundStuckRoll(requestId)` -> `fastLane.claimFastRefund(requestId)`. Prepaid draws immediately restore `+1` draw credit to the consumer; single-draw ETH or USDC requests credit `ethRefundCredit` or `usdcRefundCredit`. Withdraw accumulated ETH overpayment or refund credit via `fastLane.withdrawRefundCredit(1, amount)` (asset `1` = ETH, `2` = USDC; include `receive() external payable {}` on the consumer):
+
+```solidity
+function refundStuckRoll(uint256 requestId) external {
+    fastLane.claimFastRefund(requestId);
+}
+
+function withdrawEthCredit(uint256 amount) external {
+    require(msg.sender == owner, "only owner");
+    fastLane.withdrawRefundCredit(1, amount);
+    (bool ok,) = owner.call{value: address(this).balance}("");
+    require(ok, "eth transfer failed");
+}
+
+receive() external payable {}
 ```
 
 ## Choosing Between Scheduled v2 and Fast Lane v1
