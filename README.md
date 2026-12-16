@@ -145,6 +145,7 @@ Chainlink VRF v2 shut down on November 30, 2026. Trinity is **not** ABI-compatib
 - Agent skill: `npx skills add Trinity-Cosmic-Oracle/trinity-cosmic-oracle`
 - Agent Plugins 1.0 package: [`plugin.json`](plugin.json) + [`mcp.json`](mcp.json) at the repo root (skill + MCP server in one install)
 - ERC-8004 agent: Base #1233974, Arbitrum One #1713
+- Public Cosmic Entropy Beacon & Architecture (separate from paid `drand` draws): [`docs/cosmic-beacon.md`](docs/cosmic-beacon.md) · [`docs/architecture.md`](docs/architecture.md) · [Live Inspector](https://trinityoracle.dev/beacon) · [Public GitHub Witness](https://github.com/Trinity-Cosmic-Oracle/beacon-witness)
 
 ## Scaffold-ETH 2
 
