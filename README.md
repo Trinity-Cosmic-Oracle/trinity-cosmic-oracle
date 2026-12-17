@@ -40,6 +40,7 @@ Each draw is locked to a future public [drand quicknet](https://drand.love) roun
 | [`src/adapters/kleros/TrinityRNG.sol`](src/adapters/kleros/TrinityRNG.sol) | Kleros v2 `IRNG` adapter for juror drawing |
 | [`test/`](test) | Local tests with mock Scheduled & Fast Lane oracles + live contract fork tests |
 | [`docs/fast-lane.md`](docs/fast-lane.md) | Complete Fast Lane v1 integration & verification guide |
+| [`docs/cosmic-salting.md`](docs/cosmic-salting.md) | Pre-Committed Cosmic Salting (`TRINITY_COSMIC_SALT_V1`) Solidity + TypeScript guide |
 | [`skills/trinity-cosmic-oracle/SKILL.md`](skills/trinity-cosmic-oracle/SKILL.md) | Agent skill for Claude Code, Cursor, Codex and others |
 | [`AGENTS.md`](AGENTS.md), [`.cursor/rules/`](.cursor/rules) | Instructions coding assistants read automatically |
 
@@ -140,12 +141,13 @@ Chainlink VRF v2 shut down on November 30, 2026. Trinity is **not** ABI-compatib
 
 ## For AI agents
 
-- MCP server (read-only, Streamable HTTP): `https://trinityoracle.dev/api/oracle-v2/mcp` — listed in the official MCP Registry as `dev.trinityoracle/oracle`
-- [llms.txt](https://trinityoracle.dev/llms.txt) · [OpenAPI](https://trinityoracle.dev/openapi.json) · [Agent card](https://trinityoracle.dev/.well-known/agent-card.json)
+- MCP server (read-only, Streamable HTTP, v2.4.0, 14 tools including `verify_cosmic_draw`): `https://trinityoracle.dev/api/oracle-v2/mcp` — listed in the official MCP Registry as `dev.trinityoracle/oracle`
+- [llms.txt](https://trinityoracle.dev/llms.txt) · [llms-full.txt](https://trinityoracle.dev/llms-full.txt) · [index.md](https://trinityoracle.dev/index.md) · [architecture.md](https://trinityoracle.dev/architecture.md) · [beacon.md](https://trinityoracle.dev/beacon.md) · [fast-lane.md](https://trinityoracle.dev/fast-lane.md)
+- [OpenAPI](https://trinityoracle.dev/openapi.json) · [Agent card](https://trinityoracle.dev/.well-known/agent-card.json)
 - Agent skill: `npx skills add Trinity-Cosmic-Oracle/trinity-cosmic-oracle`
-- Agent Plugins 1.0 package: [`plugin.json`](plugin.json) + [`mcp.json`](mcp.json) at the repo root (skill + MCP server in one install)
+- Agent Plugins 1.0 package: [`plugin.json`](plugin.json) (v1.2.0) + [`mcp.json`](mcp.json) at the repo root (skill + MCP server in one install)
 - ERC-8004 agent: Base #1233974, Arbitrum One #1713
-- Public Cosmic Entropy Beacon & Architecture (separate from paid `drand` draws): [`docs/cosmic-beacon.md`](docs/cosmic-beacon.md) · [`docs/architecture.md`](docs/architecture.md) · [Live Inspector](https://trinityoracle.dev/beacon) · [Public GitHub Witness](https://github.com/Trinity-Cosmic-Oracle/beacon-witness)
+- **Pre-Committed Cosmic Salting & Cosmic Entropy Beacon:** [`docs/cosmic-salting.md`](docs/cosmic-salting.md) · [`docs/cosmic-beacon.md`](docs/cosmic-beacon.md) · [`docs/architecture.md`](docs/architecture.md) · [Live Inspector](https://trinityoracle.dev/beacon) · [Public GitHub Witness](https://github.com/Trinity-Cosmic-Oracle/beacon-witness) — `drand` quicknet supplies 100% of unpredictability; pre-committed NOAA telemetry supplies verifiable physical-world provenance. Standalone Beacon outputs are never a VRF.
 
 ## Scaffold-ETH 2
 

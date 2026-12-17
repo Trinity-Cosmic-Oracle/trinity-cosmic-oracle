@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trinity-cosmic-oracle",
-  "version": "1.1.0",
-  "description": "Add verifiable on-chain randomness to Solidity contracts on Base and Arbitrum One: Scheduled v2 ($2.50 pull draws), Seed Anchor, and Fast Lane v1 (50-draw $2.50 packs / $0.05 single draws with ~4.5 s median EIP-2537 BLS12-381 callbacks). Includes a read-only MCP server for live quotes, order status, and transaction builders.",
+  "version": "1.2.0",
+  "description": "Add verifiable on-chain randomness to Solidity contracts on Base and Arbitrum One: Scheduled v2 ($2.50 pull draws with optional Pre-Committed Cosmic Salting), Seed Anchor, and Fast Lane v1 (50-draw $2.50 packs / $0.05 single draws with ~4.5 s median EIP-2537 BLS12-381 callbacks). Includes a read-only MCP server for live quotes, order status, Cosmic-Salt verification, and transaction builders.",
   "author": { "name": "Trinity Cosmic Oracle", "url": "https://trinityoracle.dev" },
   "homepage": "https://trinityoracle.dev",
   "repository": "https://github.com/Trinity-Cosmic-Oracle/trinity-cosmic-oracle",

@@ -16,6 +16,7 @@ Each draw is locked to a future public drand quicknet round, so no one (includin
   - **1 Seed Anchor ($2.50 flat):** off-chain provably fair casino/raffle seed anchoring on Scheduled v2.
   - **50 Fast-Lane Draws ($2.50 pack / $0.05 single):** on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas (or pull via `requests(uint256)`), automatic 3-min refund (`claimFastRefund`).
 - Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083`. Use `nonce` as a unique per-order salt.
+- Optional Pre-Committed Cosmic Salting (Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))` via `cosmicSaltNonce()` (`@trinity-cosmic-oracle/sdk` >= 1.3.0). `drand` quicknet provides 100% of unpredictability; NOAA telemetry provides verifiable physical-world provenance. Never use standalone Beacon outputs as a VRF.
 - ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)` on v2; `withdrawRefundCredit(1, amount)` on Fast Lane v1). Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
 - Good fit: scheduled raffles, NFT allowlists/reveals, tournament seeding, DAO/jury selection, off-chain Seed Anchor, and fast on-chain dice/games (~4.5 s median callback). Not a fit: callbacks requiring >150,000 gas or sub-2-second same-block games.
@@ -80,10 +81,10 @@ contract Raffle is TrinityConsumer {
 
 ## More
 
-- Verify any Scheduled order: `npx @trinity-cosmic-oracle/sdk verify <base|arbitrum> <paymentTxHash>`
+- Verify any Scheduled order (optional Cosmic Salt): `npx @trinity-cosmic-oracle/sdk verify <base|arbitrum> <paymentTxHash> [--beacon-hash 0x...] [--user-salt 0x...]`
 - Verify any Fast Lane draw: `npx @trinity-cosmic-oracle/sdk verify-fast <base|arbitrum> <requestId|requestTx>`
-- JS/TS client (ethers v6, typed ABI for viem): `npm install @trinity-cosmic-oracle/sdk ethers`.
+- JS/TS client (ethers v6, typed ABI for viem, `cosmicSaltNonce`): `npm install @trinity-cosmic-oracle/sdk ethers`.
 - Provably fair casino seeds: `npm install @trinity-cosmic-oracle/seed-anchor ethers`.
-- Local stdio MCP server: `npx -y @trinity-cosmic-oracle/mcp-server`.
-- Live info, price, status and tx builders via MCP (read-only): `https://trinityoracle.dev/api/oracle-v2/mcp` (includes `get_fast_lane_status`, `prepare_fast_lane_tx`, `get_integration_snippet` with `topic="fast_lane"`)
-- https://trinityoracle.dev/llms.txt · https://trinityoracle.dev/oracle/vrf-migration.txt
+- Local stdio MCP server: `npx -y @trinity-cosmic-oracle/mcp-server` (v1.3.0, includes `verify_cosmic_draw`).
+- Live info, price, status, Cosmic-Salt verification, and tx builders via MCP (read-only, v2.4.0): `https://trinityoracle.dev/api/oracle-v2/mcp` (includes `verify_cosmic_draw`, `prepare_order_tx` with `cosmic_salt=true`, `get_fast_lane_status`, `prepare_fast_lane_tx`)
+- https://trinityoracle.dev/llms.txt · https://trinityoracle.dev/llms-full.txt · https://trinityoracle.dev/index.md · https://trinityoracle.dev/architecture.md · https://trinityoracle.dev/beacon.md · https://trinityoracle.dev/fast-lane.md · https://trinityoracle.dev/oracle/vrf-migration.txt

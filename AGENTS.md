@@ -21,6 +21,7 @@ Solidity 0.8.24, Foundry. All tests must pass before a change is complete.
 - `src/ScheduledRaffle.sol`, `src/RandomJury.sol`, `src/TournamentSeeding.sol`, `src/NftReveal.sol` — scheduled starters.
 - `test/mocks/MockTrinityOracle.sol`, `test/mocks/MockTrinityFastLane.sol` — local test stand-ins.
 - `docs/fast-lane.md` — Fast Lane v1 integration and verification guide.
+- `docs/cosmic-salting.md` — Pre-Committed Cosmic Salting (`TRINITY_COSMIC_SALT_V1`) Solidity + TypeScript guide and honest cryptographic boundary.
 - `skills/trinity-cosmic-oracle/SKILL.md` — full integration guide for agents.
 
 ## Facts that must stay correct
@@ -32,6 +33,8 @@ Solidity 0.8.24, Foundry. All tests must pass before a change is complete.
   2. 1 Seed Anchor ($2.50 flat): off-chain casino/raffle seed anchoring on Scheduled v2.
   3. 50 Fast-Lane Draws ($2.50 pack / $0.05 single): on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas (or pull via `requests(uint256)`), automatic 3-min refund via `claimFastRefund(uint256)`.
 - Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083` (any other value is refunded by the operator). Use `nonce` as a unique per-order salt.
+- Pre-Committed Cosmic Salting (optional on Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))` pre-committed at payment time (`>= 60 s` before the future `drand` round exists). League of Entropy `drand` quicknet supplies 100% of unpredictability; pre-committed NOAA telemetry supplies verifiable physical-world provenance. Standalone Beacon outputs are never a VRF.
+- Plain Markdown specs for AI crawlers: `https://trinityoracle.dev/llms-full.txt`, `/index.md`, `/architecture.md`, `/beacon.md`, `/fast-lane.md`.
 - Scheduled v2 deadline: payment time + 17 minutes (1020 s). Maximum 3 hours.
 - ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)` on v2; `withdrawRefundCredit(1, amount)` on Fast Lane v1). Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
