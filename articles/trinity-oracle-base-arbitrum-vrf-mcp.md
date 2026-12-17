@@ -238,16 +238,23 @@ npx -y @trinity-cosmic-oracle/mcp-server
 
 ---
 
-## 宇宙天気 Cosmic Beacon と暗号学的な境界の明示
+## 宇宙天気 Cosmic Beacon と事前コミット型 Cosmic Salting
 
-Trinity Cosmic Oracle では、上記の有料メインネット乱数オラクルとは**構造的に完全分離されたシステム**として、60秒間隔で 7 系統の NOAA 宇宙天気予測センター（SWPC）衛星・観測フィード（太陽風速度、地磁気 Kp 指数、陽子フラックス、電子フラックス、IMF Bz 等）を取得・Ed25519 署名・7葉 SHA-256 マークル木化する **Cosmic Entropy Beacon** もライブ稼働しています。
+Trinity Cosmic Oracle は、60秒間隔で 7 系統の NOAA 宇宙天気予測センター（SWPC）衛星・観測フィード（太陽風速度、地磁気 Kp 指数、陽子フラックス、電子フラックス、IMF Bz 等）を取得し、Ed25519 署名と 7 葉 SHA-256 マークル木で証明する **Cosmic Entropy Beacon** をライブ稼働させています。
 
-- ライブショーケース: https://trinityoracle.dev/beacon
+Scheduled Oracle v2 では、コントラクトを再デプロイすることなく、支払い時点（未来の `drand` quicknet ラウンドが生成される 60 秒以上前）にこのマークル証明済み宇宙天気パケットハッシュを注文の `nonce` へ直接事前コミットする **Pre-Committed Cosmic Salting** に対応しています。
+
+```solidity
+nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt));
+```
+
+- ライブショーケース＆7段階ブラウザ検証ツール: https://trinityoracle.dev/beacon
 - ライブパケット API: `https://trinityoracle.dev/api/beacon/current`
+- アーキテクチャと技術的境界: https://trinityoracle.dev/architecture
 
-:::message alert
-**正直な技術的境界（やっていないこと）**
-1. **宇宙天気データは有料抽選の秘密エントロピーには使いません**: NOAA 衛星データは誰でも観測できる公開データです。そのため、Base / Arbitrum 上の有料乱数ドローはすべて **League of Entropy (`drand` quicknet)** の未来ラウンドのみを使用し、Cosmic Beacon は公開テレメトリ来歴（プロヴェナンス）と分離して運用しています。
+:::message
+**暗号学的な役割分担と正直な技術的境界**
+1. **`drand` と宇宙天気テレメトリの役割分担**: 暗号学的な予測不可能性と操作不能性（アンバイアサビリティ）は 100% **League of Entropy (`drand` quicknet)** の未来ラウンドが担保します。公開データである 7 衛星 NOAA 宇宙天気テレメトリは「秘密エントロピー」ではなく、検証可能な物理世界のソルトおよび来歴（プロヴェナンス）として事前コミットされます（Fast Lane v1 はオンチェーン速度優先のため任意でコンシューマー側ソルト、Seed Anchor は固定の `sha256(utf8(serverSeed))` 規約を維持します）。
 2. **古典暗号とポスト量子署名の境界**: `drand` quicknet の閾値 BLS12-381 署名、EVM の secp256k1 署名、Beacon の Ed25519 署名はすべて**古典暗号**です。オプションで提供している FIPS 204 準拠の **ML-DSA-87 出力証明レシート** は（支払い前に事前ピン留めした SHA3-256 公開鍵ハッシュと照合する場合に限り）出力ステートメントのポスト量子真正性を保証するものであり、`drand` 自体をポスト量子化するものではありません。
 :::
 
