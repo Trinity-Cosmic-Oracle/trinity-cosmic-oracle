@@ -1,6 +1,6 @@
 ---
 name: trinity-cosmic-oracle
-description: Add verifiable on-chain randomness to a Solidity contract on Base or Arbitrum One with Trinity Cosmic Oracle in three $2.50 tiers: Scheduled v2 ($2.50 pull draws), Seed Anchor, and Fast Lane v1 (50 draws for $2.50 / $0.05 single, ~4.5 s median EIP-2537 BLS12-381 push callback). No LINK, no subscription.
+description: Cosmic-fused, verifiable on-chain randomness for smart contracts on Base and Arbitrum One — binding 7 live NOAA satellite feeds (hashed every 60s into an append-only SHA-256 Merkle tree) to future drand quicknet pulses in three $2.50 flat tiers: 1 Scheduled Draw (optional TRINITY_COSMIC_SALT_V1), 1 Seed Anchor, and 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median EIP-2537 BLS12-381 push callback). No LINK token, no subscription.
 ---
 
 # Trinity Cosmic Oracle

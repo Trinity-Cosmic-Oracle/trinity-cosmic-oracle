@@ -2,14 +2,15 @@
 
 **English** · [简体中文](i18n/README.zh-CN.md) · [日本語](i18n/README.ja.md) · [한국어](i18n/README.ko.md) · [Español](i18n/README.es.md) · [Português](i18n/README.pt-BR.md)
 
-Verifiable on-chain randomness for smart contracts on **Base** and **Arbitrum One** in three **$2.50** tiers:
-- **1 Scheduled Draw ($2.50 flat)** — pull model (no callback), 2–3 min delivery + 5-min finality window, 17-min full refund.
-- **1 Seed Anchor ($2.50 flat)** — off-chain provably fair casino/raffle server-seed anchoring with HMAC-SHA256 derivation.
-- **50 Fast-Lane Draws ($2.50 pack / $0.05 single)** — on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback (`<= 150,000` gas), automatic 3-min refund.
+**Cosmic-fused, verifiable on-chain randomness for smart contracts on Base and Arbitrum One** — binding real-time space-weather telemetry from **7 live NOAA satellite feeds** (hashed every 60s into an append-only SHA-256 Merkle tree) to future **drand quicknet** pulses.
 
-No LINK token, no subscription. Paid in Circle USDC or TWAP-quoted ETH.
+Available in three **$2.50 flat** tiers (paid in Circle USDC or TWAP-quoted ETH — **no LINK token, no subscription**):
 
-Each draw is locked to a future public [drand quicknet](https://drand.love) round, so nobody — including the oracle operator — can know or choose the result in advance. Anyone can re-check any order at [trinityoracle.dev](https://trinityoracle.dev).
+* **1 Scheduled Draw ($2.50 flat)** — pull model (no callback), 2–3 min delivery + 5-min finality window, 17-min full refund, optional cosmic salting (`TRINITY_COSMIC_SALT_V1`).
+* **1 Seed Anchor ($2.50 flat)** — off-chain provably fair casino/raffle server-seed anchoring with HMAC-SHA256 derivation.
+* **50 Fast-Lane Draws ($2.50 pack / $0.05 single)** — on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback (`<= 150,000` gas), automatic 3-min refund.
+
+Each draw locks to a future public [drand quicknet](https://drand.love) round, so nobody — including the oracle operator — can know or choose the result in advance. Anyone can independently verify any order or live space-weather witness at [trinityoracle.dev](https://trinityoracle.dev/).
 
 | | |
 |---|---|

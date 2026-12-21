@@ -3,7 +3,7 @@
   "url": "https://context7.com/trinity-cosmic-oracle/trinity-cosmic-oracle",
   "public_key": "pk_Wcw4m12DDBFjCEHAWrTXD",
   "projectTitle": "Trinity Cosmic Oracle",
-  "description": "Verifiable on-chain randomness for Base (8453) and Arbitrum One (42161) using public drand quicknet rounds in three $2.50 tiers: 1 Scheduled Draw (pull, 2-3 min), 1 off-chain Seed Anchor, or 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median callback via on-chain EIP-2537 BLS12-381).",
+  "description": "Cosmic-fused, verifiable on-chain randomness for smart contracts on Base (8453) and Arbitrum One (42161) — binding real-time space-weather telemetry from 7 live NOAA satellite feeds (hashed every 60s into an append-only SHA-256 Merkle tree) to future drand quicknet pulses in three $2.50 flat tiers: 1 Scheduled Draw (pull, 2-3 min, optional TRINITY_COSMIC_SALT_V1), 1 Seed Anchor, or 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median EIP-2537 BLS12-381 callback). No LINK token, no subscription.",
   "folders": ["docs", "skills"],
   "excludeFolders": [
     "node_modules",
