@@ -9,7 +9,7 @@ alwaysApply: false
 - Scheduled v2 & Seed Anchor contract (Base 8453 & Arbitrum One 42161): `0xf6D7335C95239DD697518e575cb0caFD5560099c` ($2.50 flat pull draw, 2-3 min + 5-min challenge window, 17-min refund, no callback).
 - Fast Lane v1 contract (Base 8453 & Arbitrum One 42161): `0x71F0Ab18dc561a1c468fAaF4E27F712E7305A9D3` (50-draw $2.50 packs / $0.05 single, ~4.5 s median delivery via on-chain EIP-2537 BLS12-381, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas, 3-min refund via `claimFastRefund`).
 - Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083`. Use `nonce` as a unique per-order salt.
-- Optional Pre-Committed Cosmic Salting (Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))`. `drand` quicknet supplies 100% of unpredictability; pre-committed NOAA telemetry supplies verifiable physical provenance. Never use standalone Beacon outputs as a VRF.
+- Default Pre-Committed Cosmic Salting (Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))`. `drand` quicknet supplies 100% of unpredictability; pre-committed NOAA telemetry supplies verifiable physical provenance. Never use standalone Beacon outputs as a VRF.
 - ETH overpayment becomes withdrawable credit. Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
 - Plain Markdown specs: `https://trinityoracle.dev/llms-full.txt`, `/index.md`, `/architecture.md`, `/beacon.md`, `/fast-lane.md`.

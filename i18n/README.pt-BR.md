@@ -6,7 +6,7 @@
 
 Disponível em três modalidades de **US$ 2,50 fixos** (pagos em Circle USDC ou ETH cotado via TWAP — **sem token LINK, sem assinatura**):
 
-* **1 Sorteio Agendado (US$ 2,50 fixos)** — modelo pull (sem callback), entrega em 2–3 min + janela de finalidade de 5 min, reembolso integral em 17 min, salting cósmico opcional (`TRINITY_COSMIC_SALT_V1`).
+* **1 Sorteio Agendado (US$ 2,50 fixos)** — modelo pull (sem callback), entrega em 2–3 min + janela de finalidade de 5 min, reembolso integral em 17 min, salting cósmico por padrão (`TRINITY_COSMIC_SALT_V1`).
 * **1 Seed Anchor (US$ 2,50 fixos)** — ancoragem off-chain de server seed comprovadamente justa (provably fair) para cassinos/rifas com derivação HMAC-SHA256.
 * **50 Sorteios Fast-Lane (pacote de US$ 2,50 / US$ 0,05 avulso)** — verificação on-chain EIP-2537 BLS12-381 sobre drand quicknet, mediana medida de entrega de ~4,5 s, callback push (`<= 150,000` gas), reembolso automático em 3 min.
 

@@ -1,6 +1,6 @@
 ---
 name: trinity-cosmic-oracle
-description: Cosmic-fused, verifiable on-chain randomness for smart contracts on Base and Arbitrum One — binding 7 live NOAA satellite feeds (hashed every 60s into an append-only SHA-256 Merkle tree) to future drand quicknet pulses in three $2.50 flat tiers: 1 Scheduled Draw (optional TRINITY_COSMIC_SALT_V1), 1 Seed Anchor, and 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median EIP-2537 BLS12-381 push callback). No LINK token, no subscription.
+description: Cosmic-fused, verifiable on-chain randomness for smart contracts on Base and Arbitrum One — binding 7 live NOAA satellite feeds (hashed every 60s into an append-only SHA-256 Merkle tree) to future drand quicknet pulses in three $2.50 flat tiers: 1 Scheduled Draw (TRINITY_COSMIC_SALT_V1 by default), 1 Seed Anchor, and 50 Fast-Lane Draws ($0.05/draw, ~4.5 s median EIP-2537 BLS12-381 push callback). No LINK token, no subscription.
 ---
 
 # Trinity Cosmic Oracle
@@ -16,7 +16,7 @@ Each draw is locked to a future public drand quicknet round, so no one (includin
   - **1 Seed Anchor ($2.50 flat):** off-chain provably fair casino/raffle seed anchoring on Scheduled v2.
   - **50 Fast-Lane Draws ($2.50 pack / $0.05 single):** on-chain EIP-2537 BLS12-381 verification over drand quicknet, ~4.5 s measured median delivery, push callback `trinityFulfill(uint256,bytes32)` capped at 150,000 gas (or pull via `requests(uint256)`), automatic 3-min refund (`claimFastRefund`).
 - Scheduled v2 fixed source terms `requestHash`: `0x3d823e84110f9acee2dc0c0108d24732c8817cff92d838b32ac7e61bcd02f083`. Use `nonce` as a unique per-order salt.
-- Optional Pre-Committed Cosmic Salting (Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))` via `cosmicSaltNonce()` (`@trinity-cosmic-oracle/sdk` >= 1.3.0). `drand` quicknet provides 100% of unpredictability; NOAA telemetry provides verifiable physical-world provenance. Never use standalone Beacon outputs as a VRF.
+- Default Pre-Committed Cosmic Salting (Scheduled v2, zero contract redeploy): `nonce = keccak256(abi.encode("TRINITY_COSMIC_SALT_V1", beaconPacketHash, userSalt))` via `cosmicSaltNonce()` (`@trinity-cosmic-oracle/sdk` >= 1.3.0). `drand` quicknet provides 100% of unpredictability; NOAA telemetry provides verifiable physical-world provenance. Never use standalone Beacon outputs as a VRF.
 - ETH overpayment becomes withdrawable credit (`withdrawCredit(0, amount)` on v2; `withdrawRefundCredit(1, amount)` on Fast Lane v1). Send quote + ~2%.
 - USDC: Base `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, Arbitrum One `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`; 2.5 USDC = `2_500_000`.
 - Good fit: scheduled raffles, NFT allowlists/reveals, tournament seeding, DAO/jury selection, off-chain Seed Anchor, and fast on-chain dice/games (~4.5 s median callback). Not a fit: callbacks requiring >150,000 gas or sub-2-second same-block games.
@@ -81,7 +81,7 @@ contract Raffle is TrinityConsumer {
 
 ## More
 
-- Verify any Scheduled order (optional Cosmic Salt): `npx @trinity-cosmic-oracle/sdk verify <base|arbitrum> <paymentTxHash> [--beacon-hash 0x...] [--user-salt 0x...]`
+- Verify any Scheduled order (Cosmic Salt): `npx @trinity-cosmic-oracle/sdk verify <base|arbitrum> <paymentTxHash> [--beacon-hash 0x...] [--user-salt 0x...]`
 - Verify any Fast Lane draw: `npx @trinity-cosmic-oracle/sdk verify-fast <base|arbitrum> <requestId|requestTx>`
 - JS/TS client (ethers v6, typed ABI for viem, `cosmicSaltNonce`): `npm install @trinity-cosmic-oracle/sdk ethers`.
 - Provably fair casino seeds: `npm install @trinity-cosmic-oracle/seed-anchor ethers`.

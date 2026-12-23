@@ -71,7 +71,7 @@ Available read-only MCP tools (14 hosted on `https://trinityoracle.dev/api/oracl
 - `get_service_info` — live contract addresses (Scheduled v2 & Fast Lane v1), supported chains, all three $2.50 tiers, Cosmic Salting spec, and live ETH quotes
 - `get_order_status` — check on-chain status, `challengeUntil`, and `resultHash` for any Scheduled v2 `requestId` or `payment_tx`
 - `get_fast_lane_status` — check on-chain status, locked drand round, delivered `randomWord`, and 3-min refund eligibility for any Fast Lane v1 draw
-- `verify_order` — independently verify a Scheduled v2 order against public RPCs and drand quicknet (optional Cosmic-Salt `paymentId` check)
+- `verify_order` — independently verify a Scheduled v2 order against public RPCs and drand quicknet (Cosmic-Salt `paymentId` check)
 - `verify_cosmic_draw` — verify a Pre-Committed Cosmic-Salted Scheduled v2 draw (`TRINITY_COSMIC_SALT_V1`) on-chain via `payment_tx` or offline via `payer` + `expected_payment_id`
 - `get_integration_snippet` — pull compiler-checked Solidity & SDK snippets (`eth_pull`, `usdc`, `vrf_migration`, `kleros`, `fast_lane`, or `cosmic_salt`)
 - `prepare_order_tx` / `prepare_refund_tx` — non-custodial Scheduled v2 transaction builders (supports `cosmic_salt=true` / `beacon_packet_hash`)

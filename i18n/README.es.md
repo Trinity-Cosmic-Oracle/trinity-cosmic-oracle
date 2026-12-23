@@ -6,7 +6,7 @@
 
 Disponible en tres niveles de **$2.50 fijos** (pagados en Circle USDC o ETH cotizado por TWAP — **sin token LINK, sin suscripción**):
 
-* **1 Sorteo Programado ($2.50 fijo)** — modelo pull (sin callback), entrega en 2–3 min + ventana de finalidad de 5 min, reembolso completo a los 17 min, salado cósmico opcional (`TRINITY_COSMIC_SALT_V1`).
+* **1 Sorteo Programado ($2.50 fijo)** — modelo pull (sin callback), entrega en 2–3 min + ventana de finalidad de 5 min, reembolso completo a los 17 min, salado cósmico por defecto (`TRINITY_COSMIC_SALT_V1`).
 * **1 Seed Anchor ($2.50 fijo)** — anclaje de semilla de servidor demostrablemente justo (provably fair) fuera de cadena para casinos y sorteos, con derivación HMAC-SHA256.
 * **50 Sorteos Fast-Lane ($2.50 por paquete / $0.05 individual)** — verificación on-chain EIP-2537 BLS12-381 sobre drand quicknet, mediana medida de entrega de ~4.5 s, callback push (`<= 150,000` gas), reembolso automático a los 3 min.
 
