@@ -1,0 +1,16 @@
+.git*
+.cursor
+cache
+out
+lib
+test
+script
+i18n
+skills
+docs
+mcp.json
+plugin.json
+context7.json
+articles
+AGENTS.md
+*.zip
