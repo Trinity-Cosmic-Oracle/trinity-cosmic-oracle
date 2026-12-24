@@ -23,6 +23,26 @@ Where:
 - `beaconPacketHash` = 32-byte `packet_hash` from a live verified NOAA Cosmic Beacon packet (`https://trinityoracle.dev/api/beacon/current`)
 - `userSalt` = 32-byte caller-supplied salt
 
+### What these two names mean
+
+- **`TRINITY_COSMIC_SALT_V1`** is the domain-separation string passed as the first `abi.encode` argument. It is an ASCII constant, not a hash: it namespaces this pre-commitment scheme so the same `(beaconPacketHash, userSalt)` pair cannot be replayed or confused with any other Trinity nonce derivation. Every consumer must pass the identical literal, and it is what the Solidity example stores as `COSMIC_SALT_DOMAIN`.
+- **`cosmicSaltNonce(...)`** is the SDK helper (`@trinity-cosmic-oracle/sdk` >= 1.3.0) that performs the whole first line of the formula and returns the 32-byte `nonce`. It is the JavaScript/TypeScript counterpart of the Solidity `computeCosmicSaltNonce(beaconPacketHash, userSalt)` function shown below; both produce the same value, so an off-chain client and an on-chain contract agree on the nonce without duplicating the hashing.
+
+Both inputs must be fixed **before** payment, because `nonce` is hashed into `paymentId` and cannot change afterwards:
+
+| Input | Where it comes from | Requirement |
+|---|---|---|
+| `beaconPacketHash` | 32-byte `packet_hash` of a live verified NOAA Cosmic Beacon packet (`https://trinityoracle.dev/api/beacon/current`), prefixed with `0x` if absent | Vary it per order so each draw is bound to a distinct pre-committed space-weather snapshot |
+| `userSalt` | 32 bytes chosen by the caller, e.g. `randomBytes(32)` in Node.js or `block.prevrandao` / a stored secret on-chain | Use a fresh 32-byte value per order and release it with the order so verifiers can rebuild `nonce` |
+
+The computed `nonce` is the `bytes32` passed as the first argument of the contract's `request`, `requestWithUsdc`, or `requestWithUsdcPermit`, and of the SDK's `requestWithUsdc` / `requestWithEth`. The salt and Beacon hash are never sent to the contract as separate parameters.
+
+```typescript
+import { cosmicSaltNonce } from "@trinity-cosmic-oracle/sdk";
+
+const nonce = cosmicSaltNonce(beaconPacketHash, userSalt); // bytes32, pass this to request*()
+```
+
 ## Solidity 0.8.24 Consumer Example
 
 ```solidity
